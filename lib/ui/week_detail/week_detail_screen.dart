@@ -8,8 +8,13 @@ import 'week_detail_provider.dart';
 
 class WeekDetailScreen extends ConsumerStatefulWidget {
   final Week week;
+  final String? monthName;
 
-  const WeekDetailScreen({super.key, required this.week});
+  const WeekDetailScreen({
+    super.key,
+    required this.week,
+    this.monthName,
+  });
 
   @override
   ConsumerState<WeekDetailScreen> createState() => _WeekDetailScreenState();
@@ -264,16 +269,17 @@ class _WeekDetailScreenState extends ConsumerState<WeekDetailScreen> {
                   ),
                 )
               else ...[
-                const PopupMenuItem(
-                  value: 'reopen',
-                  child: Row(
-                    children: [
-                      Icon(Icons.unarchive_outlined),
-                      SizedBox(width: 8),
-                      Text('Reopen'),
-                    ],
+                if (!_currentWeek.belongsToMonth && widget.monthName == null)
+                  const PopupMenuItem(
+                    value: 'reopen',
+                    child: Row(
+                      children: [
+                        Icon(Icons.unarchive_outlined),
+                        SizedBox(width: 8),
+                        Text('Reopen'),
+                      ],
+                    ),
                   ),
-                ),
                 const PopupMenuItem(
                   value: 'delete',
                   child: Row(
@@ -296,6 +302,9 @@ class _WeekDetailScreenState extends ConsumerState<WeekDetailScreen> {
               .toList();
           final total = items.fold<int>(0, (sum, i) => sum + i.amount);
 
+          final isGroupedInMonth =
+              _currentWeek.belongsToMonth || widget.monthName != null;
+
           return Column(
             children: [
               if (!isOpen)
@@ -307,13 +316,17 @@ class _WeekDetailScreenState extends ConsumerState<WeekDetailScreen> {
                   child: Row(
                     children: [
                       Icon(
-                        Icons.lock_outline,
+                        isGroupedInMonth
+                            ? Icons.calendar_month
+                            : Icons.lock_outline,
                         size: 18,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Closed (Read-only)',
+                        isGroupedInMonth
+                            ? 'Part of ${widget.monthName ?? 'a month'}'
+                            : 'Closed (Read-only)',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w500,

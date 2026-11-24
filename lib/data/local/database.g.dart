@@ -3,6 +3,313 @@
 part of 'database.dart';
 
 // ignore_for_file: type=lint
+class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MonthsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mealCountMeta = const VerificationMeta(
+    'mealCount',
+  );
+  @override
+  late final GeneratedColumn<int> mealCount = GeneratedColumn<int>(
+    'meal_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _closedAtMeta = const VerificationMeta(
+    'closedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> closedAt = GeneratedColumn<DateTime>(
+    'closed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, mealCount, closedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'months';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MonthRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('meal_count')) {
+      context.handle(
+        _mealCountMeta,
+        mealCount.isAcceptableOrUnknown(data['meal_count']!, _mealCountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mealCountMeta);
+    }
+    if (data.containsKey('closed_at')) {
+      context.handle(
+        _closedAtMeta,
+        closedAt.isAcceptableOrUnknown(data['closed_at']!, _closedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_closedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MonthRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MonthRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      mealCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}meal_count'],
+      )!,
+      closedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}closed_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MonthsTable createAlias(String alias) {
+    return $MonthsTable(attachedDatabase, alias);
+  }
+}
+
+class MonthRow extends DataClass implements Insertable<MonthRow> {
+  final String id;
+  final String name;
+  final int mealCount;
+  final DateTime closedAt;
+  const MonthRow({
+    required this.id,
+    required this.name,
+    required this.mealCount,
+    required this.closedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['meal_count'] = Variable<int>(mealCount);
+    map['closed_at'] = Variable<DateTime>(closedAt);
+    return map;
+  }
+
+  MonthsCompanion toCompanion(bool nullToAbsent) {
+    return MonthsCompanion(
+      id: Value(id),
+      name: Value(name),
+      mealCount: Value(mealCount),
+      closedAt: Value(closedAt),
+    );
+  }
+
+  factory MonthRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MonthRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      mealCount: serializer.fromJson<int>(json['mealCount']),
+      closedAt: serializer.fromJson<DateTime>(json['closedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'mealCount': serializer.toJson<int>(mealCount),
+      'closedAt': serializer.toJson<DateTime>(closedAt),
+    };
+  }
+
+  MonthRow copyWith({
+    String? id,
+    String? name,
+    int? mealCount,
+    DateTime? closedAt,
+  }) => MonthRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    mealCount: mealCount ?? this.mealCount,
+    closedAt: closedAt ?? this.closedAt,
+  );
+  MonthRow copyWithCompanion(MonthsCompanion data) {
+    return MonthRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      mealCount: data.mealCount.present ? data.mealCount.value : this.mealCount,
+      closedAt: data.closedAt.present ? data.closedAt.value : this.closedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MonthRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('mealCount: $mealCount, ')
+          ..write('closedAt: $closedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, mealCount, closedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MonthRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.mealCount == this.mealCount &&
+          other.closedAt == this.closedAt);
+}
+
+class MonthsCompanion extends UpdateCompanion<MonthRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<int> mealCount;
+  final Value<DateTime> closedAt;
+  final Value<int> rowid;
+  const MonthsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.mealCount = const Value.absent(),
+    this.closedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MonthsCompanion.insert({
+    required String id,
+    required String name,
+    required int mealCount,
+    required DateTime closedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       mealCount = Value(mealCount),
+       closedAt = Value(closedAt);
+  static Insertable<MonthRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? mealCount,
+    Expression<DateTime>? closedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (mealCount != null) 'meal_count': mealCount,
+      if (closedAt != null) 'closed_at': closedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MonthsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<int>? mealCount,
+    Value<DateTime>? closedAt,
+    Value<int>? rowid,
+  }) {
+    return MonthsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      mealCount: mealCount ?? this.mealCount,
+      closedAt: closedAt ?? this.closedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (mealCount.present) {
+      map['meal_count'] = Variable<int>(mealCount.value);
+    }
+    if (closedAt.present) {
+      map['closed_at'] = Variable<DateTime>(closedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MonthsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('mealCount: $mealCount, ')
+          ..write('closedAt: $closedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $WeeksTable extends Weeks with TableInfo<$WeeksTable, WeekRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -48,8 +355,22 @@ class $WeeksTable extends Weeks with TableInfo<$WeeksTable, WeekRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _monthIdMeta = const VerificationMeta(
+    'monthId',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, openedAt, closedAt];
+  late final GeneratedColumn<String> monthId = GeneratedColumn<String>(
+    'month_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES months (id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, openedAt, closedAt, monthId];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -89,6 +410,12 @@ class $WeeksTable extends Weeks with TableInfo<$WeeksTable, WeekRow> {
         closedAt.isAcceptableOrUnknown(data['closed_at']!, _closedAtMeta),
       );
     }
+    if (data.containsKey('month_id')) {
+      context.handle(
+        _monthIdMeta,
+        monthId.isAcceptableOrUnknown(data['month_id']!, _monthIdMeta),
+      );
+    }
     return context;
   }
 
@@ -114,6 +441,10 @@ class $WeeksTable extends Weeks with TableInfo<$WeeksTable, WeekRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}closed_at'],
       ),
+      monthId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}month_id'],
+      ),
     );
   }
 
@@ -128,11 +459,13 @@ class WeekRow extends DataClass implements Insertable<WeekRow> {
   final String name;
   final DateTime openedAt;
   final DateTime? closedAt;
+  final String? monthId;
   const WeekRow({
     required this.id,
     required this.name,
     required this.openedAt,
     this.closedAt,
+    this.monthId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -142,6 +475,9 @@ class WeekRow extends DataClass implements Insertable<WeekRow> {
     map['opened_at'] = Variable<DateTime>(openedAt);
     if (!nullToAbsent || closedAt != null) {
       map['closed_at'] = Variable<DateTime>(closedAt);
+    }
+    if (!nullToAbsent || monthId != null) {
+      map['month_id'] = Variable<String>(monthId);
     }
     return map;
   }
@@ -154,6 +490,9 @@ class WeekRow extends DataClass implements Insertable<WeekRow> {
       closedAt: closedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(closedAt),
+      monthId: monthId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(monthId),
     );
   }
 
@@ -167,6 +506,7 @@ class WeekRow extends DataClass implements Insertable<WeekRow> {
       name: serializer.fromJson<String>(json['name']),
       openedAt: serializer.fromJson<DateTime>(json['openedAt']),
       closedAt: serializer.fromJson<DateTime?>(json['closedAt']),
+      monthId: serializer.fromJson<String?>(json['monthId']),
     );
   }
   @override
@@ -177,6 +517,7 @@ class WeekRow extends DataClass implements Insertable<WeekRow> {
       'name': serializer.toJson<String>(name),
       'openedAt': serializer.toJson<DateTime>(openedAt),
       'closedAt': serializer.toJson<DateTime?>(closedAt),
+      'monthId': serializer.toJson<String?>(monthId),
     };
   }
 
@@ -185,11 +526,13 @@ class WeekRow extends DataClass implements Insertable<WeekRow> {
     String? name,
     DateTime? openedAt,
     Value<DateTime?> closedAt = const Value.absent(),
+    Value<String?> monthId = const Value.absent(),
   }) => WeekRow(
     id: id ?? this.id,
     name: name ?? this.name,
     openedAt: openedAt ?? this.openedAt,
     closedAt: closedAt.present ? closedAt.value : this.closedAt,
+    monthId: monthId.present ? monthId.value : this.monthId,
   );
   WeekRow copyWithCompanion(WeeksCompanion data) {
     return WeekRow(
@@ -197,6 +540,7 @@ class WeekRow extends DataClass implements Insertable<WeekRow> {
       name: data.name.present ? data.name.value : this.name,
       openedAt: data.openedAt.present ? data.openedAt.value : this.openedAt,
       closedAt: data.closedAt.present ? data.closedAt.value : this.closedAt,
+      monthId: data.monthId.present ? data.monthId.value : this.monthId,
     );
   }
 
@@ -206,13 +550,14 @@ class WeekRow extends DataClass implements Insertable<WeekRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('openedAt: $openedAt, ')
-          ..write('closedAt: $closedAt')
+          ..write('closedAt: $closedAt, ')
+          ..write('monthId: $monthId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, openedAt, closedAt);
+  int get hashCode => Object.hash(id, name, openedAt, closedAt, monthId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -220,7 +565,8 @@ class WeekRow extends DataClass implements Insertable<WeekRow> {
           other.id == this.id &&
           other.name == this.name &&
           other.openedAt == this.openedAt &&
-          other.closedAt == this.closedAt);
+          other.closedAt == this.closedAt &&
+          other.monthId == this.monthId);
 }
 
 class WeeksCompanion extends UpdateCompanion<WeekRow> {
@@ -228,12 +574,14 @@ class WeeksCompanion extends UpdateCompanion<WeekRow> {
   final Value<String> name;
   final Value<DateTime> openedAt;
   final Value<DateTime?> closedAt;
+  final Value<String?> monthId;
   final Value<int> rowid;
   const WeeksCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.openedAt = const Value.absent(),
     this.closedAt = const Value.absent(),
+    this.monthId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   WeeksCompanion.insert({
@@ -241,6 +589,7 @@ class WeeksCompanion extends UpdateCompanion<WeekRow> {
     required String name,
     required DateTime openedAt,
     this.closedAt = const Value.absent(),
+    this.monthId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -250,6 +599,7 @@ class WeeksCompanion extends UpdateCompanion<WeekRow> {
     Expression<String>? name,
     Expression<DateTime>? openedAt,
     Expression<DateTime>? closedAt,
+    Expression<String>? monthId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -257,6 +607,7 @@ class WeeksCompanion extends UpdateCompanion<WeekRow> {
       if (name != null) 'name': name,
       if (openedAt != null) 'opened_at': openedAt,
       if (closedAt != null) 'closed_at': closedAt,
+      if (monthId != null) 'month_id': monthId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -266,6 +617,7 @@ class WeeksCompanion extends UpdateCompanion<WeekRow> {
     Value<String>? name,
     Value<DateTime>? openedAt,
     Value<DateTime?>? closedAt,
+    Value<String?>? monthId,
     Value<int>? rowid,
   }) {
     return WeeksCompanion(
@@ -273,6 +625,7 @@ class WeeksCompanion extends UpdateCompanion<WeekRow> {
       name: name ?? this.name,
       openedAt: openedAt ?? this.openedAt,
       closedAt: closedAt ?? this.closedAt,
+      monthId: monthId ?? this.monthId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -292,6 +645,9 @@ class WeeksCompanion extends UpdateCompanion<WeekRow> {
     if (closedAt.present) {
       map['closed_at'] = Variable<DateTime>(closedAt.value);
     }
+    if (monthId.present) {
+      map['month_id'] = Variable<String>(monthId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -305,6 +661,7 @@ class WeeksCompanion extends UpdateCompanion<WeekRow> {
           ..write('name: $name, ')
           ..write('openedAt: $openedAt, ')
           ..write('closedAt: $closedAt, ')
+          ..write('monthId: $monthId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -666,20 +1023,301 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final $MonthsTable months = $MonthsTable(this);
   late final $WeeksTable weeks = $WeeksTable(this);
   late final $ItemsTable items = $ItemsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [weeks, items];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [months, weeks, items];
 }
 
+typedef $$MonthsTableCreateCompanionBuilder = MonthsCompanion Function({
+  required String id,
+  required String name,
+  required int mealCount,
+  required DateTime closedAt,
+  Value<int> rowid,
+});
+typedef $$MonthsTableUpdateCompanionBuilder = MonthsCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<int> mealCount,
+  Value<DateTime> closedAt,
+  Value<int> rowid,
+});
+
+final class $$MonthsTableReferences
+    extends BaseReferences<_$AppDatabase, $MonthsTable, MonthRow> {
+  $$MonthsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$WeeksTable, List<WeekRow>> _weeksRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.weeks,
+    aliasName: 'months__id__weeks__month_id',
+  );
+
+  $$WeeksTableProcessedTableManager get weeksRefs {
+    final manager = $$WeeksTableTableManager(
+      $_db,
+      $_db.weeks,
+    ).filter((f) => f.monthId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_weeksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$MonthsTableFilterComposer
+    extends Composer<_$AppDatabase, $MonthsTable> {
+  $$MonthsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get mealCount => $composableBuilder(
+    column: $table.mealCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> weeksRefs(
+    Expression<bool> Function($$WeeksTableFilterComposer f) f,
+  ) {
+    final $$WeeksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.weeks,
+      getReferencedColumn: (t) => t.monthId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WeeksTableFilterComposer(
+            $db: $db,
+            $table: $db.weeks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MonthsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MonthsTable> {
+  $$MonthsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get mealCount => $composableBuilder(
+    column: $table.mealCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MonthsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MonthsTable> {
+  $$MonthsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get mealCount =>
+      $composableBuilder(column: $table.mealCount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get closedAt =>
+      $composableBuilder(column: $table.closedAt, builder: (column) => column);
+
+  Expression<T> weeksRefs<T extends Object>(
+    Expression<T> Function($$WeeksTableAnnotationComposer a) f,
+  ) {
+    final $$WeeksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.weeks,
+      getReferencedColumn: (t) => t.monthId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WeeksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.weeks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MonthsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MonthsTable,
+          MonthRow,
+          $$MonthsTableFilterComposer,
+          $$MonthsTableOrderingComposer,
+          $$MonthsTableAnnotationComposer,
+          $$MonthsTableCreateCompanionBuilder,
+          $$MonthsTableUpdateCompanionBuilder,
+          (MonthRow, $$MonthsTableReferences),
+          MonthRow,
+          PrefetchHooks Function({bool weeksRefs})
+        > {
+  $$MonthsTableTableManager(_$AppDatabase db, $MonthsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MonthsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MonthsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MonthsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> mealCount = const Value.absent(),
+                Value<DateTime> closedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MonthsCompanion(
+                id: id,
+                name: name,
+                mealCount: mealCount,
+                closedAt: closedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required int mealCount,
+                required DateTime closedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => MonthsCompanion.insert(
+                id: id,
+                name: name,
+                mealCount: mealCount,
+                closedAt: closedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MonthsTable, MonthRow>(table),
+                  $$MonthsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({weeksRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (weeksRefs) db.weeks],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (weeksRefs)
+                    await $_getPrefetchedDataByColumns<
+                      MonthRow,
+                      $MonthsTable,
+                      WeekRow,
+                      $WeeksTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$MonthsTableReferences._weeksRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult: (p0) =>
+                          $$MonthsTableReferences(db, table, p0).weeksRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'month_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MonthsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MonthsTable,
+      MonthRow,
+      $$MonthsTableFilterComposer,
+      $$MonthsTableOrderingComposer,
+      $$MonthsTableAnnotationComposer,
+      $$MonthsTableCreateCompanionBuilder,
+      $$MonthsTableUpdateCompanionBuilder,
+      (MonthRow, $$MonthsTableReferences),
+      MonthRow,
+      PrefetchHooks Function({bool weeksRefs})
+    >;
 typedef $$WeeksTableCreateCompanionBuilder = WeeksCompanion Function({
   required String id,
   required String name,
   required DateTime openedAt,
   Value<DateTime?> closedAt,
+  Value<String?> monthId,
   Value<int> rowid,
 });
 typedef $$WeeksTableUpdateCompanionBuilder = WeeksCompanion Function({
@@ -687,12 +1325,30 @@ typedef $$WeeksTableUpdateCompanionBuilder = WeeksCompanion Function({
   Value<String> name,
   Value<DateTime> openedAt,
   Value<DateTime?> closedAt,
+  Value<String?> monthId,
   Value<int> rowid,
 });
 
 final class $$WeeksTableReferences
     extends BaseReferences<_$AppDatabase, $WeeksTable, WeekRow> {
   $$WeeksTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $MonthsTable _monthIdTable(_$AppDatabase db) =>
+      db.months.createAlias('weeks__month_id__months__id');
+
+  $$MonthsTableProcessedTableManager? get monthId {
+    final $_column = $_itemColumn<String>('month_id');
+    if ($_column == null) return null;
+    final manager = $$MonthsTableTableManager(
+      $_db,
+      $_db.months,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_monthIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$ItemsTable, List<ItemRow>> _itemsRefsTable(
     _$AppDatabase db,
@@ -741,6 +1397,29 @@ class $$WeeksTableFilterComposer extends Composer<_$AppDatabase, $WeeksTable> {
     column: $table.closedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$MonthsTableFilterComposer get monthId {
+    final $$MonthsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.monthId,
+      referencedTable: $db.months,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthsTableFilterComposer(
+            $db: $db,
+            $table: $db.months,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> itemsRefs(
     Expression<bool> Function($$ItemsTableFilterComposer f) f,
@@ -796,6 +1475,29 @@ class $$WeeksTableOrderingComposer
     column: $table.closedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$MonthsTableOrderingComposer get monthId {
+    final $$MonthsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.monthId,
+      referencedTable: $db.months,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthsTableOrderingComposer(
+            $db: $db,
+            $table: $db.months,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$WeeksTableAnnotationComposer
@@ -818,6 +1520,29 @@ class $$WeeksTableAnnotationComposer
 
   GeneratedColumn<DateTime> get closedAt =>
       $composableBuilder(column: $table.closedAt, builder: (column) => column);
+
+  $$MonthsTableAnnotationComposer get monthId {
+    final $$MonthsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.monthId,
+      referencedTable: $db.months,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.months,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<T> itemsRefs<T extends Object>(
     Expression<T> Function($$ItemsTableAnnotationComposer a) f,
@@ -858,7 +1583,7 @@ class $$WeeksTableTableManager
           $$WeeksTableUpdateCompanionBuilder,
           (WeekRow, $$WeeksTableReferences),
           WeekRow,
-          PrefetchHooks Function({bool itemsRefs})
+          PrefetchHooks Function({bool monthId, bool itemsRefs})
         > {
   $$WeeksTableTableManager(_$AppDatabase db, $WeeksTable table)
     : super(
@@ -877,12 +1602,14 @@ class $$WeeksTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<DateTime> openedAt = const Value.absent(),
                 Value<DateTime?> closedAt = const Value.absent(),
+                Value<String?> monthId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WeeksCompanion(
                 id: id,
                 name: name,
                 openedAt: openedAt,
                 closedAt: closedAt,
+                monthId: monthId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -891,12 +1618,14 @@ class $$WeeksTableTableManager
                 required String name,
                 required DateTime openedAt,
                 Value<DateTime?> closedAt = const Value.absent(),
+                Value<String?> monthId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WeeksCompanion.insert(
                 id: id,
                 name: name,
                 openedAt: openedAt,
                 closedAt: closedAt,
+                monthId: monthId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -907,11 +1636,41 @@ class $$WeeksTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({itemsRefs = false}) {
+          prefetchHooksCallback: ({monthId = false, itemsRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [if (itemsRefs) db.items],
-              addJoins: null,
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (monthId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.monthId,
+                        referencedTable: $$WeeksTableReferences._monthIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$WeeksTableReferences
+                            ._monthIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (itemsRefs)
@@ -951,7 +1710,7 @@ typedef $$WeeksTableProcessedTableManager =
       $$WeeksTableUpdateCompanionBuilder,
       (WeekRow, $$WeeksTableReferences),
       WeekRow,
-      PrefetchHooks Function({bool itemsRefs})
+      PrefetchHooks Function({bool monthId, bool itemsRefs})
     >;
 typedef $$ItemsTableCreateCompanionBuilder = ItemsCompanion Function({
   required String id,
@@ -1270,6 +2029,8 @@ typedef $$ItemsTableProcessedTableManager =
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
+  $$MonthsTableTableManager get months =>
+      $$MonthsTableTableManager(_db, _db.months);
   $$WeeksTableTableManager get weeks =>
       $$WeeksTableTableManager(_db, _db.weeks);
   $$ItemsTableTableManager get items =>

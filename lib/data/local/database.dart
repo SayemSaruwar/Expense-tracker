@@ -4,12 +4,24 @@ import 'package:path_provider/path_provider.dart';
 
 part 'database.g.dart';
 
+@DataClassName('MonthRow')
+class Months extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get mealCount => integer()();
+  DateTimeColumn get closedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DataClassName('WeekRow')
 class Weeks extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   DateTimeColumn get openedAt => dateTime()();
   DateTimeColumn get closedAt => dateTime().nullable()();
+  TextColumn get monthId => text().nullable().references(Months, #id)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -27,12 +39,23 @@ class Items extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Weeks, Items])
+@DriftDatabase(tables: [Months, Weeks, Items])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(months);
+            await m.addColumn(weeks, weeks.monthId);
+          }
+        },
+      );
 
   static QueryExecutor _openConnection() {
     return driftDatabase(

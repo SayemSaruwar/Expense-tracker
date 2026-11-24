@@ -2,114 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:expense_tracker/domain/grocery_repository.dart';
-import 'package:expense_tracker/domain/models/item.dart';
 import 'package:expense_tracker/domain/models/week.dart';
-import 'package:expense_tracker/domain/models/week_summary.dart';
 import 'package:expense_tracker/providers/repository_providers.dart';
 import 'package:expense_tracker/ui/week_detail/week_detail_screen.dart';
 
-class FakeGroceryRepository implements GroceryRepository {
-  final List<Week> weeks = [];
-  final List<Item> items = [];
+import 'helpers/fake_grocery_repository.dart';
 
-  @override
-  Future<List<WeekSummary>> getWeekSummaries({required bool open}) async {
-    final filtered = weeks.where((w) => open ? w.isOpen : !w.isOpen).toList();
-    filtered.sort((a, b) => b.openedAt.compareTo(a.openedAt));
-
-    return filtered.map((w) {
-      final weekItems = items.where((i) => i.weekId == w.id).toList();
-      final total = weekItems.fold<int>(0, (sum, i) => sum + i.amount);
-      return WeekSummary(week: w, total: total, itemCount: weekItems.length);
-    }).toList();
-  }
-
-  @override
-  Future<Week> createWeek(String name) async {
-    final week = Week(
-      id: 'w-${weeks.length + 1}',
-      name: name,
-      openedAt: DateTime.now().toUtc(),
-    );
-    weeks.add(week);
-    return week;
-  }
-
-  @override
-  Future<void> closeWeek(String weekId) async {
-    final index = weeks.indexWhere((w) => w.id == weekId);
-    if (index != -1) {
-      weeks[index] = weeks[index].copyWith(closedAt: () => DateTime.now().toUtc());
-    }
-  }
-
-  @override
-  Future<void> reopenWeek(String weekId) async {
-    final index = weeks.indexWhere((w) => w.id == weekId);
-    if (index != -1) {
-      weeks[index] = weeks[index].copyWith(closedAt: () => null);
-    }
-  }
-
-  @override
-  Future<void> deleteWeek(String weekId) async {
-    weeks.removeWhere((w) => w.id == weekId);
-    items.removeWhere((i) => i.weekId == weekId);
-  }
-
-  @override
-  Future<List<Item>> getItems(String weekId) async {
-    return items.where((i) => i.weekId == weekId).toList();
-  }
-
-  @override
-  Future<Item> addItem(String weekId, String name, int amount) async {
-    final item = Item(
-      id: 'item-${items.length + 1}',
-      weekId: weekId,
-      name: name,
-      amount: amount,
-      addedAt: DateTime.now().toUtc(),
-    );
-    items.add(item);
-    return item;
-  }
-
-  @override
-  Future<Item> updateItem(Item item) async {
-    final index = items.indexWhere((i) => i.id == item.id);
-    if (index != -1) items[index] = item;
-    return item;
-  }
-
-  @override
-  Future<void> deleteItem(String itemId) async {
-    items.removeWhere((i) => i.id == itemId);
-  }
-
-  @override
-  Future<int> weekTotal(String weekId) async {
-    return items
-        .where((i) => i.weekId == weekId)
-        .fold<int>(0, (sum, i) => sum + i.amount);
-  }
-
-  @override
-  Future<int> combinedTotal(List<String> weekIds) async {
-    return items
-        .where((i) => weekIds.contains(i.weekId))
-        .fold<int>(0, (sum, i) => sum + i.amount);
-  }
-}
-
-Widget createTestApp(FakeGroceryRepository repo, Week week) {
+Widget createTestApp(
+  FakeGroceryRepository repo,
+  Week week, {
+  String? monthName,
+}) {
   return ProviderScope(
     overrides: [
       groceryRepositoryProvider.overrideWithValue(repo),
     ],
     child: MaterialApp(
-      home: WeekDetailScreen(week: week),
+      home: WeekDetailScreen(week: week, monthName: monthName),
     ),
   );
 }
@@ -282,5 +191,38 @@ void main() {
     // Back to open state
     expect(find.text('Closed (Read-only)'), findsNothing);
     expect(find.text('Add row'), findsOneWidget);
+  });
+
+  testWidgets(
+      'week belonging to month is read-only, shows Part of month label, and has no individual Reopen',
+      (tester) async {
+    final groupedWeek = Week(
+      id: 'w-grouped',
+      name: 'Grouped Week',
+      openedAt: DateTime.now().toUtc(),
+      closedAt: DateTime.now().toUtc(),
+      monthId: 'm-1',
+    );
+    repo.weeks.add(groupedWeek);
+    await repo.addItem(groupedWeek.id, 'Pasta', 450);
+
+    await tester.pumpWidget(
+      createTestApp(repo, groupedWeek, monthName: 'November 2026'),
+    );
+    await tester.pumpAndSettle();
+
+    // Check banner
+    expect(find.text('Part of November 2026'), findsOneWidget);
+    // Add row button is not visible
+    expect(find.text('Add row'), findsNothing);
+
+    // Open menu
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+
+    // Reopen must NOT be shown
+    expect(find.text('Reopen'), findsNothing);
+    // Delete is available
+    expect(find.text('Delete'), findsOneWidget);
   });
 }

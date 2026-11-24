@@ -1,4 +1,5 @@
 import 'models/item.dart';
+import 'models/month_summary.dart';
 import 'models/week.dart';
 import 'models/week_summary.dart';
 
@@ -16,4 +17,17 @@ abstract class GroceryRepository {
 
   Future<int> weekTotal(String weekId);
   Future<int> combinedTotal(List<String> weekIds);
+
+  Future<MonthSummary> closeAsMonth({
+    required List<String> weekIds,
+    required String name,
+    required int mealCount,
+  });
+  Future<List<MonthSummary>> getMonthSummaries();
+  Future<void> updateMonthMeals({
+    required String monthId,
+    required int mealCount,
+  });
+  Future<void> reopenMonth(String monthId);
+  Future<void> deleteMonth(String monthId);
 }

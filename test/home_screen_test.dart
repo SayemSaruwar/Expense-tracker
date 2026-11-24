@@ -2,108 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:expense_tracker/domain/grocery_repository.dart';
-import 'package:expense_tracker/domain/models/item.dart';
-import 'package:expense_tracker/domain/models/week.dart';
-import 'package:expense_tracker/domain/models/week_summary.dart';
 import 'package:expense_tracker/providers/repository_providers.dart';
 import 'package:expense_tracker/ui/history/history_screen.dart';
 import 'package:expense_tracker/ui/home/home_screen.dart';
 import 'package:expense_tracker/ui/week_detail/week_detail_screen.dart';
 
-class FakeGroceryRepository implements GroceryRepository {
-  final List<Week> weeks = [];
-  final List<Item> items = [];
-
-  @override
-  Future<List<WeekSummary>> getWeekSummaries({required bool open}) async {
-    final filtered = weeks.where((w) => open ? w.isOpen : !w.isOpen).toList();
-    filtered.sort((a, b) => b.openedAt.compareTo(a.openedAt));
-
-    return filtered.map((w) {
-      final weekItems = items.where((i) => i.weekId == w.id).toList();
-      final total = weekItems.fold<int>(0, (sum, i) => sum + i.amount);
-      return WeekSummary(week: w, total: total, itemCount: weekItems.length);
-    }).toList();
-  }
-
-  @override
-  Future<Week> createWeek(String name) async {
-    final week = Week(
-      id: 'w-${weeks.length + 1}',
-      name: name,
-      openedAt: DateTime.now().toUtc(),
-    );
-    weeks.add(week);
-    return week;
-  }
-
-  @override
-  Future<void> closeWeek(String weekId) async {
-    final index = weeks.indexWhere((w) => w.id == weekId);
-    if (index != -1) {
-      weeks[index] = weeks[index].copyWith(closedAt: () => DateTime.now().toUtc());
-    }
-  }
-
-  @override
-  Future<void> reopenWeek(String weekId) async {
-    final index = weeks.indexWhere((w) => w.id == weekId);
-    if (index != -1) {
-      weeks[index] = weeks[index].copyWith(closedAt: () => null);
-    }
-  }
-
-  @override
-  Future<void> deleteWeek(String weekId) async {
-    weeks.removeWhere((w) => w.id == weekId);
-    items.removeWhere((i) => i.weekId == weekId);
-  }
-
-  @override
-  Future<List<Item>> getItems(String weekId) async {
-    return items.where((i) => i.weekId == weekId).toList();
-  }
-
-  @override
-  Future<Item> addItem(String weekId, String name, int amount) async {
-    final item = Item(
-      id: 'item-${items.length + 1}',
-      weekId: weekId,
-      name: name,
-      amount: amount,
-      addedAt: DateTime.now().toUtc(),
-    );
-    items.add(item);
-    return item;
-  }
-
-  @override
-  Future<Item> updateItem(Item item) async {
-    final index = items.indexWhere((i) => i.id == item.id);
-    if (index != -1) items[index] = item;
-    return item;
-  }
-
-  @override
-  Future<void> deleteItem(String itemId) async {
-    items.removeWhere((i) => i.id == itemId);
-  }
-
-  @override
-  Future<int> weekTotal(String weekId) async {
-    return items
-        .where((i) => i.weekId == weekId)
-        .fold<int>(0, (sum, i) => sum + i.amount);
-  }
-
-  @override
-  Future<int> combinedTotal(List<String> weekIds) async {
-    return items
-        .where((i) => weekIds.contains(i.weekId))
-        .fold<int>(0, (sum, i) => sum + i.amount);
-  }
-}
+import 'helpers/fake_grocery_repository.dart';
 
 Widget createTestApp(FakeGroceryRepository repo) {
   return ProviderScope(
@@ -194,5 +98,91 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(WeekDetailScreen), findsOneWidget);
+  });
+
+  testWidgets('long press enters selection mode and shows combined total bar',
+      (tester) async {
+    final w1 = await repo.createWeek('Week 1');
+    await repo.addItem(w1.id, 'Apples', 500);
+    final w2 = await repo.createWeek('Week 2');
+    await repo.addItem(w2.id, 'Bread', 300);
+
+    await tester.pumpWidget(createTestApp(repo));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Combined total: 5.00'), findsNothing);
+
+    await tester.longPress(find.text('Week 1'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.text('Combined total: 5.00'), findsOneWidget);
+
+    await tester.tap(find.text('Week 2'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 selected'), findsOneWidget);
+    expect(find.text('Combined total: 8.00'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Cancel selection'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Grocery Tracker'), findsOneWidget);
+    expect(find.text('Combined total: 8.00'), findsNothing);
+  });
+
+  testWidgets('Close as month bottom sheet groups selected weeks and exits selection',
+      (tester) async {
+    final w1 = await repo.createWeek('Week 1');
+    final w2 = await repo.createWeek('Week 2');
+    await repo.addItem(w1.id, 'Milk', 500);
+    await repo.addItem(w2.id, 'Bread', 300);
+
+    await tester.pumpWidget(createTestApp(repo));
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('Week 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Week 2'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Close as month'), findsOneWidget);
+    await tester.tap(find.text('Close as month'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Included weeks'), findsOneWidget);
+    expect(find.text('Total'), findsOneWidget);
+    expect(find.text('8.00'), findsWidgets);
+    expect(find.text('–'), findsOneWidget);
+
+    // Confirm is disabled when meals <= 0
+    final confirmButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Confirm'),
+    );
+    expect(confirmButton.onPressed, isNull);
+
+    // Enter meal count 4
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Number of meals'),
+      '4',
+    );
+    await tester.pumpAndSettle();
+
+    // 8.00 total across 4 meals = 2.00 / meal
+    expect(find.text('2.00 / meal'), findsOneWidget);
+
+    final confirmButtonActive = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Confirm'),
+    );
+    expect(confirmButtonActive.onPressed, isNotNull);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
+    await tester.pumpAndSettle();
+
+    // Weeks are now closed as month, so home is empty and selection mode exited
+    expect(find.text('Start a new week'), findsOneWidget);
+    expect(repo.months.length, equals(1));
+    expect(repo.months.first.mealCount, equals(4));
+    expect(repo.weeks.every((w) => !w.isOpen && w.belongsToMonth), isTrue);
   });
 }

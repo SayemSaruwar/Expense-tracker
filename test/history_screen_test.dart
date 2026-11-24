@@ -2,107 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:expense_tracker/domain/grocery_repository.dart';
-import 'package:expense_tracker/domain/models/item.dart';
-import 'package:expense_tracker/domain/models/week.dart';
-import 'package:expense_tracker/domain/models/week_summary.dart';
 import 'package:expense_tracker/providers/repository_providers.dart';
 import 'package:expense_tracker/ui/history/history_screen.dart';
+import 'package:expense_tracker/ui/history/month_detail_screen.dart';
 import 'package:expense_tracker/ui/week_detail/week_detail_screen.dart';
 
-class FakeGroceryRepository implements GroceryRepository {
-  final List<Week> weeks = [];
-  final List<Item> items = [];
-
-  @override
-  Future<List<WeekSummary>> getWeekSummaries({required bool open}) async {
-    final filtered = weeks.where((w) => open ? w.isOpen : !w.isOpen).toList();
-    filtered.sort((a, b) => b.openedAt.compareTo(a.openedAt));
-
-    return filtered.map((w) {
-      final weekItems = items.where((i) => i.weekId == w.id).toList();
-      final total = weekItems.fold<int>(0, (sum, i) => sum + i.amount);
-      return WeekSummary(week: w, total: total, itemCount: weekItems.length);
-    }).toList();
-  }
-
-  @override
-  Future<Week> createWeek(String name) async {
-    final week = Week(
-      id: 'w-${weeks.length + 1}',
-      name: name,
-      openedAt: DateTime.now().toUtc(),
-    );
-    weeks.add(week);
-    return week;
-  }
-
-  @override
-  Future<void> closeWeek(String weekId) async {
-    final index = weeks.indexWhere((w) => w.id == weekId);
-    if (index != -1) {
-      weeks[index] = weeks[index].copyWith(closedAt: () => DateTime.now().toUtc());
-    }
-  }
-
-  @override
-  Future<void> reopenWeek(String weekId) async {
-    final index = weeks.indexWhere((w) => w.id == weekId);
-    if (index != -1) {
-      weeks[index] = weeks[index].copyWith(closedAt: () => null);
-    }
-  }
-
-  @override
-  Future<void> deleteWeek(String weekId) async {
-    weeks.removeWhere((w) => w.id == weekId);
-    items.removeWhere((i) => i.weekId == weekId);
-  }
-
-  @override
-  Future<List<Item>> getItems(String weekId) async {
-    return items.where((i) => i.weekId == weekId).toList();
-  }
-
-  @override
-  Future<Item> addItem(String weekId, String name, int amount) async {
-    final item = Item(
-      id: 'item-${items.length + 1}',
-      weekId: weekId,
-      name: name,
-      amount: amount,
-      addedAt: DateTime.now().toUtc(),
-    );
-    items.add(item);
-    return item;
-  }
-
-  @override
-  Future<Item> updateItem(Item item) async {
-    final index = items.indexWhere((i) => i.id == item.id);
-    if (index != -1) items[index] = item;
-    return item;
-  }
-
-  @override
-  Future<void> deleteItem(String itemId) async {
-    items.removeWhere((i) => i.id == itemId);
-  }
-
-  @override
-  Future<int> weekTotal(String weekId) async {
-    return items
-        .where((i) => i.weekId == weekId)
-        .fold<int>(0, (sum, i) => sum + i.amount);
-  }
-
-  @override
-  Future<int> combinedTotal(List<String> weekIds) async {
-    return items
-        .where((i) => weekIds.contains(i.weekId))
-        .fold<int>(0, (sum, i) => sum + i.amount);
-  }
-}
+import 'helpers/fake_grocery_repository.dart';
 
 Widget createTestApp(FakeGroceryRepository repo) {
   return ProviderScope(
@@ -210,5 +115,115 @@ void main() {
     expect(find.byType(WeekDetailScreen), findsOneWidget);
     expect(find.text('Closed (Read-only)'), findsOneWidget);
     expect(find.text('Add row'), findsNothing);
+  });
+
+  testWidgets(
+      'long press enters selection mode on History and shows combined total',
+      (tester) async {
+    final w1 = await repo.createWeek('Past 1');
+    await repo.addItem(w1.id, 'Cheese', 400);
+    await repo.closeWeek(w1.id);
+
+    final w2 = await repo.createWeek('Past 2');
+    await repo.addItem(w2.id, 'Juice', 350);
+    await repo.closeWeek(w2.id);
+
+    await tester.pumpWidget(createTestApp(repo));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Combined total: 4.00'), findsNothing);
+
+    await tester.longPress(find.text('Past 1'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.text('Combined total: 4.00'), findsOneWidget);
+
+    await tester.tap(find.text('Past 2'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 selected'), findsOneWidget);
+    expect(find.text('Combined total: 7.50'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Cancel selection'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('History'), findsOneWidget);
+    expect(find.text('Combined total: 7.50'), findsNothing);
+  });
+
+  testWidgets('displays month cards first, then standalone closed weeks',
+      (tester) async {
+    final w1 = await repo.createWeek('Week 1');
+    final w2 = await repo.createWeek('Week 2');
+    await repo.addItem(w1.id, 'Apples', 1000);
+    await repo.addItem(w2.id, 'Bananas', 2000);
+
+    // Group into a month
+    await repo.closeAsMonth(
+      weekIds: [w1.id, w2.id],
+      name: 'November 2026',
+      mealCount: 15,
+    );
+
+    // Standalone closed week
+    final w3 = await repo.createWeek('Standalone Closed');
+    await repo.addItem(w3.id, 'Coffee', 500);
+    await repo.closeWeek(w3.id);
+
+    await tester.pumpWidget(createTestApp(repo));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Months'), findsOneWidget);
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text('2 weeks • 15 meals'), findsOneWidget);
+    expect(find.text('30.00'), findsOneWidget);
+    // 3000 total across 15 meals = 200 -> 2.00 / meal
+    expect(find.text('2.00 / meal'), findsOneWidget);
+
+    expect(find.text('Closed weeks'), findsOneWidget);
+    expect(find.text('Standalone Closed'), findsOneWidget);
+  });
+
+  testWidgets('tapping month card opens MonthDetailScreen with actions',
+      (tester) async {
+    final w1 = await repo.createWeek('W1');
+    await repo.addItem(w1.id, 'Milk', 1200);
+    await repo.closeAsMonth(
+      weekIds: [w1.id],
+      name: 'October 2026',
+      mealCount: 6,
+    );
+
+    await tester.pumpWidget(createTestApp(repo));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('October 2026'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MonthDetailScreen), findsOneWidget);
+    expect(find.text('Total cost'), findsOneWidget);
+    expect(find.text('12.00'), findsNWidgets(2));
+    // 1200 / 6 = 200 -> 2.00 / meal
+    expect(find.text('2.00 / meal'), findsOneWidget);
+    expect(find.text('6 meals'), findsOneWidget);
+
+    // Edit meals dialog
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit meals'), findsOneWidget);
+    await tester.tap(find.text('Edit meals'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byType(TextField),
+      '4',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    // 1200 / 4 = 300 -> 3.00 / meal
+    expect(find.text('3.00 / meal'), findsOneWidget);
+    expect(find.text('4 meals'), findsOneWidget);
   });
 }

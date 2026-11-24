@@ -1,10 +1,13 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 import 'package:expense_tracker/data/local/database.dart';
 import 'package:expense_tracker/data/local/local_grocery_repository.dart';
 import 'package:expense_tracker/domain/grocery_repository.dart';
 import 'package:expense_tracker/domain/models/item.dart';
+import 'package:expense_tracker/domain/models/month.dart';
+import 'package:expense_tracker/domain/models/month_summary.dart';
 import 'package:expense_tracker/domain/models/week.dart';
 import 'package:expense_tracker/domain/models/week_summary.dart';
 
@@ -222,6 +225,278 @@ void main() {
       final json = summary.toJson();
       final restored = WeekSummary.fromJson(json);
       expect(restored, summary);
+    });
+
+    test('Month roundtrips through JSON', () {
+      final month = Month(
+        id: 'm-1',
+        name: 'Nov 2026',
+        mealCount: 60,
+        closedAt: DateTime.now().toUtc(),
+      );
+      final json = month.toJson();
+      final restored = Month.fromJson(json);
+      expect(restored, month);
+    });
+  });
+
+  group('Month operations & Per-meal calculations', () {
+    test('closeAsMonth groups open weeks and creates month', () async {
+      final w1 = await repo.createWeek('W1');
+      final w2 = await repo.createWeek('W2');
+      await repo.addItem(w1.id, 'Item 1', 1000);
+      await repo.addItem(w2.id, 'Item 2', 2000);
+
+      final summary = await repo.closeAsMonth(
+        weekIds: [w1.id, w2.id],
+        name: 'Nov 2026',
+        mealCount: 15,
+      );
+
+      expect(summary.month.name, 'Nov 2026');
+      expect(summary.month.mealCount, 15);
+      expect(summary.total, 3000);
+      expect(summary.perMeal, 200); // 3000 / 15
+      expect(summary.weeks.length, 2);
+
+      // Open weeks should now be empty
+      final openWeeks = await repo.getWeekSummaries(open: true);
+      expect(openWeeks, isEmpty);
+
+      // Standalone closed weeks should also be empty since weeks have monthId
+      final standaloneClosed = await repo.getWeekSummaries(open: false);
+      expect(standaloneClosed, isEmpty);
+
+      // Month summaries should return the created month
+      final months = await repo.getMonthSummaries();
+      expect(months.length, 1);
+      expect(months.first.month.name, 'Nov 2026');
+      expect(months.first.total, 3000);
+      expect(months.first.perMeal, 200);
+    });
+
+    test('perMeal rounding uses integer half-up (1,245,000 / 80 = 15,563)', () {
+      final month = Month(
+        id: 'm-test',
+        name: 'Test Month',
+        mealCount: 80,
+        closedAt: DateTime.now().toUtc(),
+      );
+      final week = Week(
+        id: 'w-1',
+        name: 'W1',
+        openedAt: DateTime.now().toUtc(),
+      );
+      final summary = MonthSummary(
+        month: month,
+        weeks: [WeekSummary(week: week, total: 1245000, itemCount: 1)],
+      );
+
+      expect(summary.total, 1245000);
+      // (2 * 1245000 + 80) ~/ 160 = 2490080 ~/ 160 = 15563
+      expect(summary.perMeal, 15563);
+    });
+
+    test('zero or negative meals returns null perMeal', () {
+      final month = Month(
+        id: 'm-zero',
+        name: 'Zero Meals',
+        mealCount: 0,
+        closedAt: DateTime.now().toUtc(),
+      );
+      final summary = MonthSummary(
+        month: month,
+        weeks: [],
+      );
+
+      expect(summary.perMeal, isNull);
+    });
+
+    test('closeAsMonth is atomic and rejects closed/empty/invalid input',
+        () async {
+      // Empty weekIds
+      expect(
+        () => repo.closeAsMonth(weekIds: [], name: 'M', mealCount: 10),
+        throwsArgumentError,
+      );
+
+      // Meal count < 1
+      final w1 = await repo.createWeek('W1');
+      expect(
+        () => repo.closeAsMonth(weekIds: [w1.id], name: 'M', mealCount: 0),
+        throwsArgumentError,
+      );
+
+      // Non-existent weekId
+      expect(
+        () => repo.closeAsMonth(
+          weekIds: [w1.id, 'non-existent-id'],
+          name: 'M',
+          mealCount: 10,
+        ),
+        throwsArgumentError,
+      );
+
+      // Already closed week
+      final w2 = await repo.createWeek('W2');
+      await repo.closeWeek(w2.id);
+      expect(
+        () => repo.closeAsMonth(
+          weekIds: [w1.id, w2.id],
+          name: 'M',
+          mealCount: 10,
+        ),
+        throwsStateError,
+      );
+
+      // Verify w1 remains untouched (still open) due to atomicity
+      final open = await repo.getWeekSummaries(open: true);
+      expect(open.map((w) => w.week.id), contains(w1.id));
+      expect(await repo.getMonthSummaries(), isEmpty);
+    });
+
+    test('reopenWeek refuses weeks that belong to a month', () async {
+      final w1 = await repo.createWeek('W1');
+      await repo.closeAsMonth(
+        weekIds: [w1.id],
+        name: 'M',
+        mealCount: 10,
+      );
+
+      expect(
+        () => repo.reopenWeek(w1.id),
+        throwsStateError,
+      );
+    });
+
+    test('updateMonthMeals modifies mealCount and recalculates perMeal',
+        () async {
+      final w1 = await repo.createWeek('W1');
+      await repo.addItem(w1.id, 'Item', 1200);
+      final summary = await repo.closeAsMonth(
+        weekIds: [w1.id],
+        name: 'M',
+        mealCount: 6,
+      );
+
+      expect(summary.perMeal, 200);
+
+      await repo.updateMonthMeals(monthId: summary.month.id, mealCount: 4);
+
+      final updated = (await repo.getMonthSummaries()).single;
+      expect(updated.month.mealCount, 4);
+      expect(updated.perMeal, 300); // 1200 / 4
+
+      // Reject invalid meal count
+      expect(
+        () => repo.updateMonthMeals(monthId: summary.month.id, mealCount: 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('reopenMonth clears monthId and closedAt and deletes month row',
+        () async {
+      final w1 = await repo.createWeek('W1');
+      final w2 = await repo.createWeek('W2');
+      final summary = await repo.closeAsMonth(
+        weekIds: [w1.id, w2.id],
+        name: 'Nov',
+        mealCount: 20,
+      );
+
+      await repo.reopenMonth(summary.month.id);
+
+      // Month is gone
+      expect(await repo.getMonthSummaries(), isEmpty);
+
+      // Weeks are back to open
+      final openWeeks = await repo.getWeekSummaries(open: true);
+      expect(openWeeks.length, 2);
+      for (final s in openWeeks) {
+        expect(s.week.isOpen, isTrue);
+        expect(s.week.monthId, isNull);
+      }
+    });
+
+    test('deleteMonth deletes month, its weeks, and all their items', () async {
+      final w1 = await repo.createWeek('W1');
+      final w2 = await repo.createWeek('W2');
+      await repo.addItem(w1.id, 'Item 1', 500);
+      await repo.addItem(w2.id, 'Item 2', 600);
+
+      final summary = await repo.closeAsMonth(
+        weekIds: [w1.id, w2.id],
+        name: 'Nov',
+        mealCount: 10,
+      );
+
+      await repo.deleteMonth(summary.month.id);
+
+      expect(await repo.getMonthSummaries(), isEmpty);
+      expect(await repo.getWeekSummaries(open: true), isEmpty);
+      expect(await repo.getWeekSummaries(open: false), isEmpty);
+      expect(await repo.getItems(w1.id), isEmpty);
+      expect(await repo.getItems(w2.id), isEmpty);
+    });
+
+    test('migration v1->v2 preserves data and adds months table and monthId column',
+        () async {
+      // Create a native sqlite in-memory db with v1 schema directly
+      final rawSqlite = sqlite.sqlite3.openInMemory();
+
+      // Execute schema v1 DDL
+      rawSqlite.execute('PRAGMA user_version = 1;');
+      rawSqlite.execute('''
+        CREATE TABLE "weeks" (
+          "id" TEXT NOT NULL PRIMARY KEY,
+          "name" TEXT NOT NULL,
+          "opened_at" INTEGER NOT NULL,
+          "closed_at" INTEGER
+        );
+      ''');
+      rawSqlite.execute('''
+        CREATE TABLE "items" (
+          "id" TEXT NOT NULL PRIMARY KEY,
+          "week_id" TEXT NOT NULL,
+          "name" TEXT NOT NULL,
+          "amount" INTEGER NOT NULL,
+          "added_at" INTEGER NOT NULL,
+          FOREIGN KEY ("week_id") REFERENCES "weeks" ("id")
+        );
+      ''');
+
+      // Insert pre-existing v1 data
+      rawSqlite.execute('''
+        INSERT INTO "weeks" ("id", "name", "opened_at", "closed_at")
+        VALUES ('v1-week', 'Existing V1 Week', 1700000000, NULL);
+      ''');
+      rawSqlite.execute('''
+        INSERT INTO "items" ("id", "week_id", "name", "amount", "added_at")
+        VALUES ('v1-item', 'v1-week', 'Apples', 450, 1700000005);
+      ''');
+
+      // Now open AppDatabase with migration strategy on this database
+      final migratedDb = AppDatabase(NativeDatabase.opened(rawSqlite));
+      final migratedRepo = LocalGroceryRepository(migratedDb);
+
+      // Existing data must be preserved
+      final openWeeks = await migratedRepo.getWeekSummaries(open: true);
+      expect(openWeeks.length, 1);
+      expect(openWeeks.first.week.id, 'v1-week');
+      expect(openWeeks.first.week.name, 'Existing V1 Week');
+      expect(openWeeks.first.week.monthId, isNull);
+      expect(openWeeks.first.total, 450);
+
+      // New v2 tables and columns work properly
+      final monthSummary = await migratedRepo.closeAsMonth(
+        weekIds: ['v1-week'],
+        name: 'Migrated Month',
+        mealCount: 2,
+      );
+      expect(monthSummary.month.name, 'Migrated Month');
+      expect(monthSummary.weeks.single.week.id, 'v1-week');
+
+      await migratedDb.close();
     });
   });
 }
