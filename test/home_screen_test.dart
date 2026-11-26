@@ -153,22 +153,36 @@ void main() {
     expect(find.text('Included weeks'), findsOneWidget);
     expect(find.text('Total'), findsOneWidget);
     expect(find.text('8.00'), findsWidgets);
-    expect(find.text('–'), findsOneWidget);
+    expect(find.text('Per meal'), findsNothing);
 
-    // Confirm is disabled when meals <= 0
-    final confirmButton = tester.widget<FilledButton>(
+    // Confirm is enabled when meals is blank (optional)
+    final confirmWhenBlank = tester.widget<FilledButton>(
       find.widgetWithText(FilledButton, 'Confirm'),
     );
-    expect(confirmButton.onPressed, isNull);
+    expect(confirmWhenBlank.onPressed, isNotNull);
+
+    // Entering 0 shows field error and disables confirm
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Meals (optional)'),
+      '0',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter at least 1 meal'), findsOneWidget);
+    final confirmWhenZero = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Confirm'),
+    );
+    expect(confirmWhenZero.onPressed, isNull);
 
     // Enter meal count 4
     await tester.enterText(
-      find.widgetWithText(TextField, 'Number of meals'),
+      find.widgetWithText(TextField, 'Meals (optional)'),
       '4',
     );
     await tester.pumpAndSettle();
 
     // 8.00 total across 4 meals = 2.00 / meal
+    expect(find.text('Per meal'), findsOneWidget);
     expect(find.text('2.00 / meal'), findsOneWidget);
 
     final confirmButtonActive = tester.widget<FilledButton>(
@@ -184,5 +198,25 @@ void main() {
     expect(repo.months.length, equals(1));
     expect(repo.months.first.mealCount, equals(4));
     expect(repo.weeks.every((w) => !w.isOpen && w.belongsToMonth), isTrue);
+  });
+
+  testWidgets('Close as month works with blank meals (optional)',
+      (tester) async {
+    final w1 = await repo.createWeek('Week 1');
+    await repo.addItem(w1.id, 'Milk', 500);
+
+    await tester.pumpWidget(createTestApp(repo));
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('Week 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Close as month'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
+    await tester.pumpAndSettle();
+
+    expect(repo.months.length, equals(1));
+    expect(repo.months.first.mealCount, isNull);
   });
 }

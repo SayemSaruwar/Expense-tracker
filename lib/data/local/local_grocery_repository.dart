@@ -173,12 +173,12 @@ class LocalGroceryRepository implements GroceryRepository {
   Future<MonthSummary> closeAsMonth({
     required List<String> weekIds,
     required String name,
-    required int mealCount,
+    int? mealCount,
   }) async {
     if (weekIds.isEmpty) {
       throw ArgumentError('weekIds cannot be empty');
     }
-    if (mealCount < 1) {
+    if (mealCount != null && mealCount < 1) {
       throw ArgumentError('mealCount must be at least 1');
     }
 
@@ -203,7 +203,7 @@ class LocalGroceryRepository implements GroceryRepository {
             MonthsCompanion.insert(
               id: monthId,
               name: name,
-              mealCount: mealCount,
+              mealCount: Value(mealCount),
               closedAt: now,
             ),
           );
@@ -303,9 +303,9 @@ class LocalGroceryRepository implements GroceryRepository {
   @override
   Future<void> updateMonthMeals({
     required String monthId,
-    required int mealCount,
+    required int? mealCount,
   }) async {
-    if (mealCount < 1) {
+    if (mealCount != null && mealCount < 1) {
       throw ArgumentError('mealCount must be at least 1');
     }
     await (_db.update(_db.months)..where((m) => m.id.equals(monthId))).write(

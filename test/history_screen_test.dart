@@ -225,5 +225,40 @@ void main() {
     // 1200 / 4 = 300 -> 3.00 / meal
     expect(find.text('3.00 / meal'), findsOneWidget);
     expect(find.text('4 meals'), findsOneWidget);
+
+    // Clear meals
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit meals'), findsOneWidget);
+    expect(find.text('Clear meals'), findsOneWidget);
+    await tester.tap(find.text('Clear meals'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Per meal'), findsNothing);
+    expect(find.text('4 meals'), findsNothing);
+
+    // Menu now shows Set meals instead of Edit meals / Clear meals
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('Set meals'), findsOneWidget);
+    expect(find.text('Clear meals'), findsNothing);
+  });
+
+  testWidgets('month card without meals omits meals and per meal',
+      (tester) async {
+    final w1 = await repo.createWeek('W1');
+    await repo.addItem(w1.id, 'Milk', 1200);
+    await repo.closeAsMonth(
+      weekIds: [w1.id],
+      name: 'December 2026',
+    );
+
+    await tester.pumpWidget(createTestApp(repo));
+    await tester.pumpAndSettle();
+
+    expect(find.text('December 2026'), findsOneWidget);
+    expect(find.text('1 week'), findsOneWidget);
+    expect(find.text('12.00'), findsOneWidget);
+    expect(find.textContaining('/ meal'), findsNothing);
   });
 }

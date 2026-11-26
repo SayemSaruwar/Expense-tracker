@@ -54,7 +54,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       builder: (context) => CloseAsMonthSheet(
         selectedWeeks: selectedWeeks,
         total: total,
-        onConfirm: ({required name, required mealCount}) async {
+        onConfirm: ({required name, mealCount}) async {
           await ref.read(openWeeksProvider.notifier).closeAsMonth(
                 weekIds: selectedWeeks.map((w) => w.week.id).toList(),
                 name: name,
@@ -147,7 +147,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           title: Text(
             _isSelectionMode
                 ? '${_selectedIds.length} selected'
-                : 'Grocery Tracker',
+                : 'Open weeks',
           ),
           actions: [
             if (_isSelectionMode)

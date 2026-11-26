@@ -10,7 +10,7 @@ class CloseAsMonthSheet extends StatefulWidget {
   final int total;
   final Future<void> Function({
     required String name,
-    required int mealCount,
+    int? mealCount,
   }) onConfirm;
 
   const CloseAsMonthSheet({
@@ -44,16 +44,35 @@ class _CloseAsMonthSheetState extends State<CloseAsMonthSheet> {
     super.dispose();
   }
 
-  int get _mealCount => int.tryParse(_mealsController.text.trim()) ?? 0;
+  String get _mealsText => _mealsController.text.trim();
+
+  bool get _hasMealsInput => _mealsText.isNotEmpty;
+
+  int? get _mealCount {
+    if (!_hasMealsInput) return null;
+    return int.tryParse(_mealsText);
+  }
+
+  String? get _mealsError {
+    if (!_hasMealsInput) return null;
+    final parsed = _mealCount;
+    if (parsed == null || parsed < 1) {
+      return 'Enter at least 1 meal';
+    }
+    return null;
+  }
 
   int? get _perMeal {
     final meals = _mealCount;
-    if (meals <= 0) return null;
+    if (meals == null || meals < 1) return null;
     return (2 * widget.total + meals) ~/ (2 * meals);
   }
 
   bool get _isValid {
-    return _nameController.text.trim().isNotEmpty && _mealCount >= 1;
+    if (widget.selectedWeeks.isEmpty) return false;
+    if (_nameController.text.trim().isEmpty) return false;
+    if (_mealsError != null) return false;
+    return true;
   }
 
   Future<void> _submit() async {
@@ -127,7 +146,7 @@ class _CloseAsMonthSheetState extends State<CloseAsMonthSheet> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Group ${widget.selectedWeeks.length} ${widget.selectedWeeks.length == 1 ? 'week' : 'weeks'} into a closed month with per-meal tracking.',
+                'Group ${widget.selectedWeeks.length} ${widget.selectedWeeks.length == 1 ? 'week' : 'weeks'} into a closed month.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -148,12 +167,10 @@ class _CloseAsMonthSheetState extends State<CloseAsMonthSheet> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(
-                  labelText: 'Number of meals',
-                  hintText: 'e.g. 60',
+                  labelText: 'Meals (optional)',
+                  hintText: 'Leave blank to skip per-meal cost',
                   border: const OutlineInputBorder(),
-                  helperText: _mealCount <= 0
-                      ? 'Enter meal count to compute per-meal cost'
-                      : null,
+                  errorText: _mealsError,
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -184,39 +201,37 @@ class _CloseAsMonthSheetState extends State<CloseAsMonthSheet> {
                           ],
                         ),
                       ),
-                      Container(
-                        height: 36,
-                        width: 1,
-                        color: theme.colorScheme.outlineVariant,
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Per meal',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                      if (perMeal != null) ...[
+                        Container(
+                          height: 36,
+                          width: 1,
+                          color: theme.colorScheme.outlineVariant,
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Per meal',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                perMeal != null
-                                    ? '${formatMoney(perMeal)} / meal'
-                                    : '–',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: perMeal != null
-                                      ? theme.colorScheme.primary
-                                      : theme.colorScheme.outline,
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${formatMoney(perMeal)} / meal',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: theme.colorScheme.primary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),

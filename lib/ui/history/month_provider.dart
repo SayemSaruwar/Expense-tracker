@@ -17,7 +17,7 @@ class MonthSummariesNotifier extends AsyncNotifier<List<MonthSummary>> {
     return repo.getMonthSummaries();
   }
 
-  Future<void> updateMonthMeals(String monthId, int mealCount) async {
+  Future<void> updateMonthMeals(String monthId, int? mealCount) async {
     final repo = ref.read(groceryRepositoryProvider);
     await repo.updateMonthMeals(monthId: monthId, mealCount: mealCount);
     ref.invalidateSelf();

@@ -111,10 +111,12 @@ class FakeGroceryRepository implements GroceryRepository {
   Future<MonthSummary> closeAsMonth({
     required List<String> weekIds,
     required String name,
-    required int mealCount,
+    int? mealCount,
   }) async {
     if (weekIds.isEmpty) throw ArgumentError('weekIds cannot be empty');
-    if (mealCount < 1) throw ArgumentError('mealCount must be at least 1');
+    if (mealCount != null && mealCount < 1) {
+      throw ArgumentError('mealCount must be at least 1');
+    }
     for (final id in weekIds) {
       final w = weeks.firstWhere((w) => w.id == id);
       if (!w.isOpen || w.belongsToMonth) {
@@ -169,12 +171,14 @@ class FakeGroceryRepository implements GroceryRepository {
   @override
   Future<void> updateMonthMeals({
     required String monthId,
-    required int mealCount,
+    required int? mealCount,
   }) async {
-    if (mealCount < 1) throw ArgumentError('mealCount must be at least 1');
+    if (mealCount != null && mealCount < 1) {
+      throw ArgumentError('mealCount must be at least 1');
+    }
     final idx = months.indexWhere((m) => m.id == monthId);
     if (idx != -1) {
-      months[idx] = months[idx].copyWith(mealCount: mealCount);
+      months[idx] = months[idx].copyWith(mealCount: () => mealCount);
     }
   }
 

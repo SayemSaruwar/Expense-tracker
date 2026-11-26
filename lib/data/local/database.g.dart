@@ -33,9 +33,9 @@ class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
   late final GeneratedColumn<int> mealCount = GeneratedColumn<int>(
     'meal_count',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _closedAtMeta = const VerificationMeta(
     'closedAt',
@@ -80,8 +80,6 @@ class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
         _mealCountMeta,
         mealCount.isAcceptableOrUnknown(data['meal_count']!, _mealCountMeta),
       );
-    } else if (isInserting) {
-      context.missing(_mealCountMeta);
     }
     if (data.containsKey('closed_at')) {
       context.handle(
@@ -111,7 +109,7 @@ class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
       mealCount: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}meal_count'],
-      )!,
+      ),
       closedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}closed_at'],
@@ -128,12 +126,12 @@ class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
 class MonthRow extends DataClass implements Insertable<MonthRow> {
   final String id;
   final String name;
-  final int mealCount;
+  final int? mealCount;
   final DateTime closedAt;
   const MonthRow({
     required this.id,
     required this.name,
-    required this.mealCount,
+    this.mealCount,
     required this.closedAt,
   });
   @override
@@ -141,7 +139,9 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
-    map['meal_count'] = Variable<int>(mealCount);
+    if (!nullToAbsent || mealCount != null) {
+      map['meal_count'] = Variable<int>(mealCount);
+    }
     map['closed_at'] = Variable<DateTime>(closedAt);
     return map;
   }
@@ -150,7 +150,9 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
     return MonthsCompanion(
       id: Value(id),
       name: Value(name),
-      mealCount: Value(mealCount),
+      mealCount: mealCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mealCount),
       closedAt: Value(closedAt),
     );
   }
@@ -163,7 +165,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
     return MonthRow(
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
-      mealCount: serializer.fromJson<int>(json['mealCount']),
+      mealCount: serializer.fromJson<int?>(json['mealCount']),
       closedAt: serializer.fromJson<DateTime>(json['closedAt']),
     );
   }
@@ -173,7 +175,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
-      'mealCount': serializer.toJson<int>(mealCount),
+      'mealCount': serializer.toJson<int?>(mealCount),
       'closedAt': serializer.toJson<DateTime>(closedAt),
     };
   }
@@ -181,12 +183,12 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
   MonthRow copyWith({
     String? id,
     String? name,
-    int? mealCount,
+    Value<int?> mealCount = const Value.absent(),
     DateTime? closedAt,
   }) => MonthRow(
     id: id ?? this.id,
     name: name ?? this.name,
-    mealCount: mealCount ?? this.mealCount,
+    mealCount: mealCount.present ? mealCount.value : this.mealCount,
     closedAt: closedAt ?? this.closedAt,
   );
   MonthRow copyWithCompanion(MonthsCompanion data) {
@@ -224,7 +226,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
 class MonthsCompanion extends UpdateCompanion<MonthRow> {
   final Value<String> id;
   final Value<String> name;
-  final Value<int> mealCount;
+  final Value<int?> mealCount;
   final Value<DateTime> closedAt;
   final Value<int> rowid;
   const MonthsCompanion({
@@ -237,12 +239,11 @@ class MonthsCompanion extends UpdateCompanion<MonthRow> {
   MonthsCompanion.insert({
     required String id,
     required String name,
-    required int mealCount,
+    this.mealCount = const Value.absent(),
     required DateTime closedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
-       mealCount = Value(mealCount),
        closedAt = Value(closedAt);
   static Insertable<MonthRow> custom({
     Expression<String>? id,
@@ -263,7 +264,7 @@ class MonthsCompanion extends UpdateCompanion<MonthRow> {
   MonthsCompanion copyWith({
     Value<String>? id,
     Value<String>? name,
-    Value<int>? mealCount,
+    Value<int?>? mealCount,
     Value<DateTime>? closedAt,
     Value<int>? rowid,
   }) {
@@ -1036,14 +1037,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 typedef $$MonthsTableCreateCompanionBuilder = MonthsCompanion Function({
   required String id,
   required String name,
-  required int mealCount,
+  Value<int?> mealCount,
   required DateTime closedAt,
   Value<int> rowid,
 });
 typedef $$MonthsTableUpdateCompanionBuilder = MonthsCompanion Function({
   Value<String> id,
   Value<String> name,
-  Value<int> mealCount,
+  Value<int?> mealCount,
   Value<DateTime> closedAt,
   Value<int> rowid,
 });
@@ -1234,7 +1235,7 @@ class $$MonthsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
-                Value<int> mealCount = const Value.absent(),
+                Value<int?> mealCount = const Value.absent(),
                 Value<DateTime> closedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MonthsCompanion(
@@ -1248,7 +1249,7 @@ class $$MonthsTableTableManager
               ({
                 required String id,
                 required String name,
-                required int mealCount,
+                Value<int?> mealCount = const Value.absent(),
                 required DateTime closedAt,
                 Value<int> rowid = const Value.absent(),
               }) => MonthsCompanion.insert(

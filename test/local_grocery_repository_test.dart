@@ -227,16 +227,22 @@ void main() {
       expect(restored, summary);
     });
 
-    test('Month roundtrips through JSON', () {
+    test('Month roundtrips through JSON (with and without mealCount)', () {
       final month = Month(
         id: 'm-1',
         name: 'Nov 2026',
         mealCount: 60,
         closedAt: DateTime.now().toUtc(),
       );
-      final json = month.toJson();
-      final restored = Month.fromJson(json);
-      expect(restored, month);
+      expect(Month.fromJson(month.toJson()), month);
+
+      final monthNoMeals = Month(
+        id: 'm-2',
+        name: 'Dec 2026',
+        mealCount: null,
+        closedAt: DateTime.now().toUtc(),
+      );
+      expect(Month.fromJson(monthNoMeals.toJson()), monthNoMeals);
     });
   });
 
@@ -275,6 +281,25 @@ void main() {
       expect(months.first.perMeal, 200);
     });
 
+    test('closeAsMonth without mealCount stores null and returns null perMeal',
+        () async {
+      final w1 = await repo.createWeek('W1');
+      await repo.addItem(w1.id, 'Item 1', 1500);
+
+      final summary = await repo.closeAsMonth(
+        weekIds: [w1.id],
+        name: 'Dec 2026',
+      );
+
+      expect(summary.month.mealCount, isNull);
+      expect(summary.total, 1500);
+      expect(summary.perMeal, isNull);
+
+      final fetched = (await repo.getMonthSummaries()).single;
+      expect(fetched.month.mealCount, isNull);
+      expect(fetched.perMeal, isNull);
+    });
+
     test('perMeal rounding uses integer half-up (1,245,000 / 80 = 15,563)', () {
       final month = Month(
         id: 'm-test',
@@ -297,19 +322,22 @@ void main() {
       expect(summary.perMeal, 15563);
     });
 
-    test('zero or negative meals returns null perMeal', () {
-      final month = Month(
+    test('null or zero/negative meals returns null perMeal', () {
+      final monthNull = Month(
+        id: 'm-null',
+        name: 'Null Meals',
+        mealCount: null,
+        closedAt: DateTime.now().toUtc(),
+      );
+      expect(MonthSummary(month: monthNull, weeks: []).perMeal, isNull);
+
+      final monthZero = Month(
         id: 'm-zero',
         name: 'Zero Meals',
         mealCount: 0,
         closedAt: DateTime.now().toUtc(),
       );
-      final summary = MonthSummary(
-        month: month,
-        weeks: [],
-      );
-
-      expect(summary.perMeal, isNull);
+      expect(MonthSummary(month: monthZero, weeks: []).perMeal, isNull);
     });
 
     test('closeAsMonth is atomic and rejects closed/empty/invalid input',
@@ -369,7 +397,7 @@ void main() {
       );
     });
 
-    test('updateMonthMeals modifies mealCount and recalculates perMeal',
+    test('updateMonthMeals sets, modifies, and clears mealCount',
         () async {
       final w1 = await repo.createWeek('W1');
       await repo.addItem(w1.id, 'Item', 1200);
@@ -382,10 +410,21 @@ void main() {
       expect(summary.perMeal, 200);
 
       await repo.updateMonthMeals(monthId: summary.month.id, mealCount: 4);
-
-      final updated = (await repo.getMonthSummaries()).single;
+      var updated = (await repo.getMonthSummaries()).single;
       expect(updated.month.mealCount, 4);
       expect(updated.perMeal, 300); // 1200 / 4
+
+      // Clear meals with null
+      await repo.updateMonthMeals(monthId: summary.month.id, mealCount: null);
+      updated = (await repo.getMonthSummaries()).single;
+      expect(updated.month.mealCount, isNull);
+      expect(updated.perMeal, isNull);
+
+      // Set meals again
+      await repo.updateMonthMeals(monthId: summary.month.id, mealCount: 3);
+      updated = (await repo.getMonthSummaries()).single;
+      expect(updated.month.mealCount, 3);
+      expect(updated.perMeal, 400);
 
       // Reject invalid meal count
       expect(
@@ -495,6 +534,71 @@ void main() {
       );
       expect(monthSummary.month.name, 'Migrated Month');
       expect(monthSummary.weeks.single.week.id, 'v1-week');
+
+      await migratedDb.close();
+    });
+
+    test('migration v2->v3 makes meal_count nullable and preserves existing months',
+        () async {
+      final rawSqlite = sqlite.sqlite3.openInMemory();
+      rawSqlite.execute('PRAGMA user_version = 2;');
+      rawSqlite.execute('''
+        CREATE TABLE "months" (
+          "id" TEXT NOT NULL PRIMARY KEY,
+          "name" TEXT NOT NULL,
+          "meal_count" INTEGER NOT NULL,
+          "closed_at" INTEGER NOT NULL
+        );
+      ''');
+      rawSqlite.execute('''
+        CREATE TABLE "weeks" (
+          "id" TEXT NOT NULL PRIMARY KEY,
+          "name" TEXT NOT NULL,
+          "opened_at" INTEGER NOT NULL,
+          "closed_at" INTEGER,
+          "month_id" TEXT REFERENCES "months" ("id")
+        );
+      ''');
+      rawSqlite.execute('''
+        CREATE TABLE "items" (
+          "id" TEXT NOT NULL PRIMARY KEY,
+          "week_id" TEXT NOT NULL REFERENCES "weeks" ("id"),
+          "name" TEXT NOT NULL,
+          "amount" INTEGER NOT NULL,
+          "added_at" INTEGER NOT NULL
+        );
+      ''');
+
+      rawSqlite.execute('''
+        INSERT INTO "months" ("id", "name", "meal_count", "closed_at")
+        VALUES ('v2-month', 'Existing V2 Month', 40, 1700000010);
+      ''');
+      rawSqlite.execute('''
+        INSERT INTO "weeks" ("id", "name", "opened_at", "closed_at", "month_id")
+        VALUES ('v2-week', 'Existing V2 Week', 1700000000, 1700000010, 'v2-month');
+      ''');
+      rawSqlite.execute('''
+        INSERT INTO "items" ("id", "week_id", "name", "amount", "added_at")
+        VALUES ('v2-item', 'v2-week', 'Bread', 400, 1700000005);
+      ''');
+
+      final migratedDb = AppDatabase(NativeDatabase.opened(rawSqlite));
+      final migratedRepo = LocalGroceryRepository(migratedDb);
+
+      final months = await migratedRepo.getMonthSummaries();
+      expect(months.length, 1);
+      expect(months.first.month.name, 'Existing V2 Month');
+      expect(months.first.month.mealCount, 40);
+      expect(months.first.total, 400);
+
+      // Now clearing mealCount (setting to NULL) works on migrated table
+      await migratedRepo.updateMonthMeals(
+        monthId: 'v2-month',
+        mealCount: null,
+      );
+      final cleared = (await migratedRepo.getMonthSummaries()).single;
+      expect(cleared.month.mealCount, isNull);
+      expect(cleared.perMeal, isNull);
 
       await migratedDb.close();
     });

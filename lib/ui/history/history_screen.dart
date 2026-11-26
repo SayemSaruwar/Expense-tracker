@@ -303,7 +303,9 @@ class _MonthCard extends StatelessWidget {
     final weekCount = summary.weeks.length;
     final weekCountText = '$weekCount ${weekCount == 1 ? 'week' : 'weeks'}';
     final mealCount = summary.month.mealCount;
-    final mealCountText = '$mealCount ${mealCount == 1 ? 'meal' : 'meals'}';
+    final mealCountText = mealCount != null
+        ? '$mealCount ${mealCount == 1 ? 'meal' : 'meals'}'
+        : null;
 
     return Card(
       elevation: 2,
@@ -351,20 +353,21 @@ class _MonthCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '$weekCountText • $mealCountText',
+                    mealCountText != null
+                        ? '$weekCountText • $mealCountText'
+                        : weekCountText,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  Text(
-                    perMeal != null
-                        ? '${formatMoney(perMeal)} / meal'
-                        : '–',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.secondary,
+                  if (perMeal != null)
+                    Text(
+                      '${formatMoney(perMeal)} / meal',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.secondary,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ],
@@ -503,13 +506,19 @@ class _HistoryWeekCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'delete',
                       child: Row(
                         children: [
-                          Icon(Icons.delete_outline, color: Colors.red),
-                          SizedBox(width: 8),
-                          Text('Delete', style: TextStyle(color: Colors.red)),
+                          Icon(
+                            Icons.delete_outline,
+                            color: theme.colorScheme.error,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Delete',
+                            style: TextStyle(color: theme.colorScheme.error),
+                          ),
                         ],
                       ),
                     ),

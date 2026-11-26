@@ -14,7 +14,9 @@ class GroceryTrackerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Grocery Tracker',
+      title: 'Cartbook',
+      debugShowCheckedModeBanner: false,
+      themeMode: ThemeMode.system,
       theme: ThemeData(
         colorSchemeSeed: Colors.green,
         useMaterial3: true,

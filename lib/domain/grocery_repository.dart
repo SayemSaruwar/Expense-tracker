@@ -21,12 +21,12 @@ abstract class GroceryRepository {
   Future<MonthSummary> closeAsMonth({
     required List<String> weekIds,
     required String name,
-    required int mealCount,
+    int? mealCount,
   });
   Future<List<MonthSummary>> getMonthSummaries();
   Future<void> updateMonthMeals({
     required String monthId,
-    required int mealCount,
+    required int? mealCount,
   });
   Future<void> reopenMonth(String monthId);
   Future<void> deleteMonth(String monthId);

@@ -87,7 +87,7 @@ class _WeekDetailScreenState extends ConsumerState<WeekDetailScreen> {
     }
 
     final amount = parseMoney(_addAmountController.text);
-    if (amount == null) {
+    if (amount == null || amount < 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Enter a valid amount')),
       );
@@ -141,7 +141,7 @@ class _WeekDetailScreenState extends ConsumerState<WeekDetailScreen> {
     }
 
     final amount = parseMoney(_editAmountController.text);
-    if (amount == null) {
+    if (amount == null || amount < 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Enter a valid amount')),
       );
@@ -280,13 +280,16 @@ class _WeekDetailScreenState extends ConsumerState<WeekDetailScreen> {
                       ],
                     ),
                   ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'delete',
                   child: Row(
                     children: [
-                      Icon(Icons.delete_outline, color: Colors.red),
-                      SizedBox(width: 8),
-                      Text('Delete', style: TextStyle(color: Colors.red)),
+                      Icon(Icons.delete_outline, color: theme.colorScheme.error),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Delete',
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
                     ],
                   ),
                 ),

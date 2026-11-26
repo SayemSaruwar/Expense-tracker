@@ -29,7 +29,7 @@ class OpenWeeksNotifier extends AsyncNotifier<List<WeekSummary>> {
   Future<void> closeAsMonth({
     required List<String> weekIds,
     required String name,
-    required int mealCount,
+    int? mealCount,
   }) async {
     final repo = ref.read(groceryRepositoryProvider);
     await repo.closeAsMonth(

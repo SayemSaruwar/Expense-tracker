@@ -21,8 +21,9 @@ class MonthDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     MonthSummary summary,
   ) {
+    final isSetting = summary.month.mealCount == null;
     final controller = TextEditingController(
-      text: summary.month.mealCount.toString(),
+      text: summary.month.mealCount?.toString() ?? '',
     );
 
     showDialog(
@@ -34,13 +35,13 @@ class MonthDetailScreen extends ConsumerWidget {
             final isValid = meals >= 1;
 
             return AlertDialog(
-              title: const Text('Edit meals'),
+              title: Text(isSetting ? 'Set meals' : 'Edit meals'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Update the number of meals for ${summary.month.name}:',
+                    '${isSetting ? 'Set' : 'Update'} the number of meals for ${summary.month.name}:',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 12),
@@ -167,6 +168,7 @@ class MonthDetailScreen extends ConsumerWidget {
 
     final closedDateStr =
         DateFormat('MMM d, yyyy').format(summary.month.closedAt.toLocal());
+    final mealCount = summary.month.mealCount;
     final perMeal = summary.perMeal;
 
     return Scaffold(
@@ -174,9 +176,13 @@ class MonthDetailScreen extends ConsumerWidget {
         title: Text(summary.month.name),
         actions: [
           PopupMenuButton<String>(
-            onSelected: (value) {
+            onSelected: (value) async {
               if (value == 'edit_meals') {
                 _showEditMealsDialog(context, ref, summary);
+              } else if (value == 'clear_meals') {
+                await ref
+                    .read(monthSummariesProvider.notifier)
+                    .updateMonthMeals(summary.month.id, null);
               } else if (value == 'reopen') {
                 _confirmReopenMonth(context, ref, summary);
               } else if (value == 'delete') {
@@ -184,16 +190,27 @@ class MonthDetailScreen extends ConsumerWidget {
               }
             },
             itemBuilder: (context) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'edit_meals',
                 child: Row(
                   children: [
-                    Icon(Icons.restaurant_outlined),
-                    SizedBox(width: 8),
-                    Text('Edit meals'),
+                    const Icon(Icons.restaurant_outlined),
+                    const SizedBox(width: 8),
+                    Text(mealCount == null ? 'Set meals' : 'Edit meals'),
                   ],
                 ),
               ),
+              if (mealCount != null)
+                const PopupMenuItem(
+                  value: 'clear_meals',
+                  child: Row(
+                    children: [
+                      Icon(Icons.clear_all),
+                      SizedBox(width: 8),
+                      Text('Clear meals'),
+                    ],
+                  ),
+                ),
               const PopupMenuItem(
                 value: 'reopen',
                 child: Row(
@@ -204,13 +221,16 @@ class MonthDetailScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'delete',
                 child: Row(
                   children: [
-                    Icon(Icons.delete_outline, color: Colors.red),
-                    SizedBox(width: 8),
-                    Text('Delete month', style: TextStyle(color: Colors.red)),
+                    Icon(Icons.delete_outline, color: theme.colorScheme.error),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Delete month',
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
                   ],
                 ),
               ),
@@ -237,23 +257,24 @@ class MonthDetailScreen extends ConsumerWidget {
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '${summary.month.mealCount} meals',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onPrimaryContainer,
-                            fontWeight: FontWeight.bold,
+                      if (mealCount != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '$mealCount ${mealCount == 1 ? 'meal' : 'meals'}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -279,37 +300,37 @@ class MonthDetailScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      Container(
-                        height: 40,
-                        width: 1,
-                        color: theme.colorScheme.outlineVariant,
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Per meal',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                      if (perMeal != null) ...[
+                        Container(
+                          height: 40,
+                          width: 1,
+                          color: theme.colorScheme.outlineVariant,
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Per meal',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                perMeal != null
-                                    ? '${formatMoney(perMeal)} / meal'
-                                    : '–',
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.colorScheme.primary,
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${formatMoney(perMeal)} / meal',
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: theme.colorScheme.primary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ],

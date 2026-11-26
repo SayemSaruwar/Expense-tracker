@@ -1,26 +1,26 @@
 class Month {
   final String id;
   final String name;
-  final int mealCount;
+  final int? mealCount;
   final DateTime closedAt;
 
   const Month({
     required this.id,
     required this.name,
-    required this.mealCount,
+    this.mealCount,
     required this.closedAt,
   });
 
   Month copyWith({
     String? id,
     String? name,
-    int? mealCount,
+    int? Function()? mealCount,
     DateTime? closedAt,
   }) {
     return Month(
       id: id ?? this.id,
       name: name ?? this.name,
-      mealCount: mealCount ?? this.mealCount,
+      mealCount: mealCount != null ? mealCount() : this.mealCount,
       closedAt: closedAt ?? this.closedAt,
     );
   }
@@ -35,7 +35,7 @@ class Month {
   factory Month.fromJson(Map<String, dynamic> json) => Month(
         id: json['id'] as String,
         name: json['name'] as String,
-        mealCount: json['mealCount'] as int,
+        mealCount: json['mealCount'] as int?,
         closedAt: DateTime.parse(json['closedAt'] as String).toUtc(),
       );
 

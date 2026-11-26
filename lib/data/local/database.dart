@@ -8,7 +8,7 @@ part 'database.g.dart';
 class Months extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
-  IntColumn get mealCount => integer()();
+  IntColumn get mealCount => integer().nullable()();
   DateTimeColumn get closedAt => dateTime()();
 
   @override
@@ -44,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -53,6 +53,8 @@ class AppDatabase extends _$AppDatabase {
           if (from < 2) {
             await m.createTable(months);
             await m.addColumn(weeks, weeks.monthId);
+          } else if (from < 3) {
+            await m.alterTable(TableMigration(months));
           }
         },
       );

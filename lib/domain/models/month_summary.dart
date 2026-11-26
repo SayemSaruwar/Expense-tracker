@@ -12,9 +12,11 @@ class MonthSummary {
 
   int get total => weeks.fold<int>(0, (sum, w) => sum + w.total);
 
-  int? get perMeal => month.mealCount > 0
-      ? (2 * total + month.mealCount) ~/ (2 * month.mealCount)
-      : null;
+  int? get perMeal {
+    final meals = month.mealCount;
+    if (meals == null || meals <= 0) return null;
+    return (2 * total + meals) ~/ (2 * meals);
+  }
 
   Map<String, dynamic> toJson() => {
         'month': month.toJson(),
