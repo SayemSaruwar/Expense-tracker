@@ -46,3 +46,22 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+# Secrets and signing (never publish these)
+*.jks
+*.keystore
+key.properties
+**/key.properties
+local.properties
+**/local.properties
+.env
+.env.*
+google-services.json
+GoogleService-Info.plist
+
+# Build outputs copied around by hand
+*.apk
+*.aab
+
+# Windows
+Thumbs.db
+desktop.ini
